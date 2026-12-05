@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    name: Build Check & Test Suite
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Verify dist/index.js matches src/*.mjs
+        run: npm run build:check
+
+      - name: Run unit and live integration tests
+        run: npm test
+
+  dogfood:
+    name: Dogfood ShipBastion Action
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run ShipBastion Launch Audit on shipbastion.com
+        id: audit
+        uses: ./
+        with:
+          url: https://shipbastion.com
+          fail-below-grade: C
+
+      - name: Verify step outputs
+        run: |
+          echo "Score: ${{ steps.audit.outputs.score }}"
+          echo "Grade: ${{ steps.audit.outputs.grade }}"
+          echo "Critical: ${{ steps.audit.outputs.critical-count }}"
+          echo "High: ${{ steps.audit.outputs.high-count }}"
+          echo "Report: ${{ steps.audit.outputs.report-url }}"

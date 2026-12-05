@@ -1,0 +1,34 @@
+{
+  "name": "shipbastion-action",
+  "version": "1.0.0",
+  "description": "Official zero-dependency Node 20 GitHub Action for ShipBastion pre-launch Security, Email DNS (SPF/DKIM/DMARC), and AI Search (/llms.txt) CI audits.",
+  "type": "module",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "build:check": "node scripts/build.mjs --check",
+    "test": "node --test test/unit.test.mjs test/integration.test.mjs",
+    "test:unit": "node --test test/unit.test.mjs",
+    "test:integration": "node --test test/integration.test.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "keywords": [
+    "github-action",
+    "security",
+    "dmarc",
+    "spf",
+    "llms-txt",
+    "devsecops",
+    "ci-cd",
+    "shipbastion"
+  ],
+  "author": "ShipBastion (zColdWater)",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/zColdWater/shipbastion-action.git"
+  },
+  "homepage": "https://shipbastion.com"
+}

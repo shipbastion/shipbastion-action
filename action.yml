@@ -1,0 +1,48 @@
+name: 'ShipBastion Launch Audit'
+description: 'Automated pre-launch Security, Email DNS (SPF/DKIM/DMARC), and AI Search (/llms.txt) CI gate with Job Summary & PR comments.'
+author: 'ShipBastion (zColdWater)'
+
+branding:
+  icon: 'shield'
+  color: 'purple'
+
+inputs:
+  url:
+    description: 'Public URL or domain to audit (e.g. https://yourapp.com or yourapp.com)'
+    required: true
+  fail-below-grade:
+    description: 'Minimum acceptable letter grade (A+, A, A-, B+, B, B-, C+, C, C-, D+, D, D-, F). Fails the step if the audit grade falls below this threshold. Leave empty to report only.'
+    required: false
+    default: ''
+  api-key:
+    description: 'Optional ShipBastion Pro API key (sb_live_*) sent via Bearer auth to /api/v10/scan for full unlocked findings and fixes.'
+    required: false
+    default: ''
+  comment-pr:
+    description: 'Post or update a ShipBastion audit summary comment on pull requests (true/false). Requires pull-requests: write permission.'
+    required: false
+    default: 'false'
+  github-token:
+    description: 'GitHub token used to post or update PR comments when comment-pr is true.'
+    required: false
+    default: '${{ github.token }}'
+  timeout-ms:
+    description: 'Per-request HTTP timeout in milliseconds (default 30000).'
+    required: false
+    default: '30000'
+
+outputs:
+  score:
+    description: 'Overall ShipBastion launch readiness score (0-100)'
+  grade:
+    description: 'Overall ShipBastion letter grade (A+ through F)'
+  critical-count:
+    description: 'Number of critical findings detected'
+  high-count:
+    description: 'Number of high-severity findings detected'
+  report-url:
+    description: 'Direct clickable ShipBastion report URL (https://shipbastion.com/?scan=<domain>)'
+
+runs:
+  using: 'node20'
+  main: 'dist/index.js'

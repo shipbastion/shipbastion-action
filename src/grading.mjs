@@ -17,25 +17,19 @@ export function normalizeGrade(value) {
 
 /**
  * Derive a letter grade from a numeric 0-100 score when the API omits one.
+ * Aligned with ShipBastion's server-side gradeFromScore boundaries:
+ * A >= 90, B >= 80, C >= 65, D >= 50, F < 50.
  *
  * @param {number} score
  * @returns {string}
  */
 export function scoreToGrade(score) {
-  const n = Number(score);
+  const n = Math.round(Number(score));
   if (!Number.isFinite(n)) return 'F';
-  if (n >= 95) return 'A+';
   if (n >= 90) return 'A';
-  if (n >= 85) return 'A-';
-  if (n >= 80) return 'B+';
-  if (n >= 75) return 'B';
-  if (n >= 70) return 'B-';
-  if (n >= 65) return 'C+';
-  if (n >= 60) return 'C';
-  if (n >= 55) return 'C-';
-  if (n >= 50) return 'D+';
-  if (n >= 45) return 'D';
-  if (n >= 40) return 'D-';
+  if (n >= 80) return 'B';
+  if (n >= 65) return 'C';
+  if (n >= 50) return 'D';
   return 'F';
 }
 

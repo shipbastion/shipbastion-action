@@ -39,16 +39,30 @@ test('normalizeTarget handles bare domains, URLs, www, and rejects invalid input
   assert.throws(() => normalizeTarget('http://localhost:3000'), /public domain/i);
 });
 
-test('grade ranking and threshold evaluation work across full A+..F scale', () => {
+test('grade ranking and threshold evaluation work across full A+..F scale and gradeFromScore boundaries', () => {
   assert.equal(normalizeGrade('b+'), 'B+');
   assert.equal(normalizeGrade('invalid'), null);
-  assert.equal(scoreToGrade(96), 'A+');
-  assert.equal(scoreToGrade(77), 'B');
+
+  // Aligned with ShipBastion server gradeFromScore: A>=90, B>=80, C>=65, D>=50, F<50
+  assert.equal(scoreToGrade(96), 'A');
+  assert.equal(scoreToGrade(90), 'A');
+  assert.equal(scoreToGrade(89), 'B');
+  assert.equal(scoreToGrade(80), 'B');
+  assert.equal(scoreToGrade(79), 'C');
+  assert.equal(scoreToGrade(77), 'C');
+  assert.equal(scoreToGrade(65), 'C');
+  assert.equal(scoreToGrade(64), 'D');
+  assert.equal(scoreToGrade(50), 'D');
+  assert.equal(scoreToGrade(49), 'F');
   assert.equal(scoreToGrade(35), 'F');
 
   assert.ok(compareGrades('A+', 'A') > 0);
   assert.ok(compareGrades('C', 'B-') < 0);
   assert.equal(compareGrades('B', 'b'), 0);
+
+  // Deterministic fail-below-grade: B boundary
+  assert.equal(evaluateGradeGate(scoreToGrade(80), 'B').passed, true);
+  assert.equal(evaluateGradeGate(scoreToGrade(79), 'B').passed, false);
 
   assert.equal(evaluateGradeGate('A+', 'C').passed, true);
   assert.equal(evaluateGradeGate('C', 'C').passed, true);
@@ -184,7 +198,225 @@ test('runShipBastionAudit uses Bearer auth on /api/v10/scan when api-key is prov
   assert.equal(audit.proUnlocked, true);
   assert.equal(audit.hiddenCount, 0);
   assert.equal(audit.unlockedFindings.length, 1);
+  assert.equal(audit.unlockedFindingsCount, 1);
   assert.ok(calls.some((c) => c.url.includes('/api/v10/scan') && c.method === 'POST'));
+});
+
+test('regression: unwraps wrapped /api/v10/scan { ok, entitled, report: {...} } payload for Pro api-key users', async () => {
+  const realV10Findings = [
+    {
+      id: 'vs-csp-missing',
+      severity: 'high',
+      category: 'security',
+      product: 'vibeshield',
+      family: 'csp',
+      titleEn: 'Missing Content-Security-Policy header',
+      title: 'Missing Content-Security-Policy header',
+      noteEn: 'No CSP header was returned on the root document.',
+      location: 'https://pro.example.com/',
+      evidence: 'content-security-policy: (missing)',
+      fix: "add_header Content-Security-Policy \"default-src 'self'\" always;",
+      locked: false,
+    },
+    {
+      id: 'ib-dmarc-none',
+      severity: 'high',
+      category: 'email',
+      product: 'inboxshield',
+      family: 'dmarc',
+      titleEn: 'DMARC policy is p=none (monitoring only)',
+      title: 'DMARC policy is p=none (monitoring only)',
+      noteEn: 'Spoofed messages are not quarantined or rejected.',
+      location: '_dmarc.pro.example.com TXT',
+      evidence: 'v=DMARC1; p=none;',
+      fix: 'v=DMARC1; p=quarantine; pct=100; rua=mailto:dmarc@pro.example.com',
+      locked: false,
+    },
+    {
+      id: 'cr-llms-missing',
+      severity: 'medium',
+      category: 'geo',
+      product: 'citeready',
+      family: 'llmsTxt',
+      titleEn: 'Missing /llms.txt index file',
+      title: 'Missing /llms.txt index file',
+      noteEn: 'AI search crawlers cannot discover canonical product docs.',
+      location: 'https://pro.example.com/llms.txt',
+      evidence: 'HTTP 404',
+      fix: 'Publish a concise Markdown index at /llms.txt',
+      locked: false,
+    },
+    {
+      id: 'vs-referrer-policy',
+      severity: 'low',
+      category: 'security',
+      product: 'vibeshield',
+      family: 'headers',
+      titleEn: 'Missing Referrer-Policy header',
+      title: 'Missing Referrer-Policy header',
+      noteEn: 'Full referrer URLs may leak to third-party origins.',
+      location: 'https://pro.example.com/',
+      evidence: 'referrer-policy: (missing)',
+      fix: 'add_header Referrer-Policy "strict-origin-when-cross-origin" always;',
+      locked: false,
+    },
+  ];
+
+  const wrappedV10Response = {
+    ok: true,
+    product: 'vibe',
+    target: 'pro.example.com',
+    entitled: true,
+    unlockedVia: 'api_token',
+    saved: true,
+    cached: false,
+    viewer: 'paid',
+    trialPrompt: false,
+    hidden: 0,
+    report: {
+      product: 'vibe',
+      brand: 'vibeshield',
+      target: 'pro.example.com',
+      domain: 'pro.example.com',
+      score: 84,
+      grade: 'B',
+      counts: { critical: 0, high: 2, medium: 1, low: 1 },
+      total: 4,
+      findings: realV10Findings,
+      subscores: [
+        { product: 'citeready', category: 'geo', score: 78, grade: 'C' },
+        { product: 'inboxshield', category: 'email', score: 66, grade: 'C' },
+      ],
+      pillars: [
+        { key: 'security', score: 84, grade: 'B', count: 2 },
+        { key: 'geo', score: 78, grade: 'C', count: 1 },
+        { key: 'email', score: 66, grade: 'C', count: 1 },
+        { key: 'tls', score: 100, grade: 'A', count: 0 },
+      ],
+      partial: false,
+      engines: ['VibeShield', 'CiteReady', 'InboxShield'],
+      scannedAt: '2026-12-05T21:30:00.000Z',
+      locked: false,
+      entitled: true,
+    },
+  };
+
+  const fetchImpl = async (url, init = {}) => {
+    if (url.includes('/v1/quick-score')) {
+      return makeResponse({
+        ok: true,
+        domain: 'pro.example.com',
+        overall: { score: 84, grade: 'B' },
+        engines: {
+          vibeshield: { ok: true, score: 84, grade: 'B', observatory: '7/11', secretsLeaked: 0 },
+          inboxshield: { ok: false, error: 'unavailable' },
+          citeready: { ok: false, error: 'unavailable' },
+        },
+      });
+    }
+    if (url.includes('/api/v10/scan')) {
+      assert.equal(init.method, 'POST');
+      assert.equal(init.headers.Authorization, 'Bearer sb_live_pro_key_999');
+      return makeResponse(wrappedV10Response);
+    }
+    throw new Error(`Unexpected fetch URL: ${url}`);
+  };
+
+  const audit = await runShipBastionAudit({
+    target: normalizeTarget('https://pro.example.com'),
+    apiKey: 'sb_live_pro_key_999',
+    fetchImpl,
+  });
+
+  assert.equal(audit.proUnlocked, true);
+  assert.equal(audit.hiddenCount, 0);
+  assert.equal(audit.unlockedFindingsCount, realV10Findings.length);
+  assert.equal(audit.unlockedFindings.length, realV10Findings.length);
+  assert.equal(audit.domain, 'pro.example.com');
+  assert.equal(audit.score, 84);
+  assert.equal(audit.grade, 'B');
+  assert.deepEqual(audit.counts, { critical: 0, high: 2, medium: 1, low: 1, total: 4 });
+  assert.equal(audit.scannedAt, '2026-12-05T21:30:00.000Z');
+
+  // Pillar scores unwrapped from report.pillars even though quick-score reported unavailable engines
+  assert.equal(audit.pillars.security.score, 84);
+  assert.equal(audit.pillars.security.grade, 'B');
+  assert.equal(audit.pillars.security.counts.total, 2);
+  assert.equal(audit.pillars.aiSearch.score, 78);
+  assert.equal(audit.pillars.aiSearch.grade, 'C');
+  assert.equal(audit.pillars.aiSearch.counts.medium, 1);
+  assert.equal(audit.pillars.email.score, 66);
+  assert.equal(audit.pillars.email.grade, 'C');
+  assert.equal(audit.pillars.email.counts.high, 1);
+
+  const gate = evaluateGradeGate(audit.grade, 'B');
+  assert.equal(gate.passed, true);
+
+  const md = renderMarkdownSummary(audit, gate);
+  assert.match(md, /\| Severity \| Pillar \| Finding \| Location \/ Evidence \|/);
+  assert.match(md, /\| 🟠 HIGH \| Security \| Missing Content-Security-Policy header \|/);
+  assert.match(md, /\| 🟠 HIGH \| Email DNS \| DMARC policy is p=none \(monitoring only\) \|/);
+  assert.match(md, /\| 🟡 MEDIUM \| AI Search \| Missing \/llms\.txt index file \|/);
+  assert.match(md, /\| 🔵 LOW \| Security \| Missing Referrer-Policy header \|/);
+  assert.doesNotMatch(md, /additional finding/i);
+  assert.match(md, /PASS \(min `B`\)/);
+
+  // Also verify wrapped /api/v10/scan when quick-score fails and score is 79 (grade omitted -> C -> fails B gate)
+  const belowGateAudit = combineAuditResults({
+    target: normalizeTarget('https://borderline.example.com'),
+    quickScore: { ok: true, domain: 'borderline.example.com', overall: { score: 85, grade: 'B' }, engines: {} },
+    scan: {
+      ok: true,
+      entitled: true,
+      report: {
+        target: 'borderline.example.com',
+        score: 79,
+        counts: { critical: 0, high: 2, medium: 1, low: 0 },
+        total: 3,
+        findings: realV10Findings.slice(0, 3),
+      },
+    },
+    authenticated: true,
+  });
+
+  assert.equal(belowGateAudit.score, 79);
+  assert.equal(belowGateAudit.grade, 'C');
+  assert.equal(belowGateAudit.proUnlocked, true);
+  assert.equal(belowGateAudit.unlockedFindingsCount, 3);
+  assert.equal(evaluateGradeGate(belowGateAudit.grade, 'B').passed, false);
+
+  // Also verify wrapped /api/v10/scan for an authenticated non-entitled (free) account preserves locked state
+  const freeWrappedAudit = combineAuditResults({
+    target: normalizeTarget('https://free.example.com'),
+    quickScore: null,
+    scan: {
+      ok: true,
+      entitled: false,
+      hidden: 2,
+      report: {
+        target: 'free.example.com',
+        score: 72,
+        grade: 'C',
+        counts: { critical: 0, high: 1, medium: 1, low: 1 },
+        total: 3,
+        entitled: false,
+        locked: true,
+        findings: [
+          realV10Findings[0],
+          { id: 'locked-medium-1', severity: 'medium', category: 'geo', product: 'citeready', locked: true, filler: { title: 'lorem ipsum', body: 'lorem ipsum' } },
+          { id: 'locked-low-2', severity: 'low', category: 'security', product: 'vibeshield', locked: true, filler: { title: 'lorem ipsum', body: 'lorem ipsum' } },
+        ],
+      },
+    },
+    authenticated: true,
+  });
+
+  assert.equal(freeWrappedAudit.proUnlocked, false);
+  assert.equal(freeWrappedAudit.hiddenCount, 2);
+  assert.equal(freeWrappedAudit.unlockedFindingsCount, 1);
+  const freeMd = renderMarkdownSummary(freeWrappedAudit, evaluateGradeGate(freeWrappedAudit.grade, 'C'));
+  assert.match(freeMd, /2 additional findings/);
+  assert.doesNotMatch(freeMd, /lorem ipsum/i);
 });
 
 test('runShipBastionAudit falls back to /api/scan with warning when /api/v10/scan returns 401', async () => {

@@ -1,6 +1,6 @@
 {
   "name": "shipbastion-action",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Official zero-dependency Node 20 GitHub Action for ShipBastion pre-launch Security, Email DNS (SPF/DKIM/DMARC), and AI Search (/llms.txt) CI audits.",
   "type": "module",
   "main": "dist/index.js",

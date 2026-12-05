@@ -70,25 +70,19 @@ export function normalizeGrade(value) {
 
 /**
  * Derive a letter grade from a numeric 0-100 score when the API omits one.
+ * Aligned with ShipBastion's server-side gradeFromScore boundaries:
+ * A >= 90, B >= 80, C >= 65, D >= 50, F < 50.
  *
  * @param {number} score
  * @returns {string}
  */
 export function scoreToGrade(score) {
-  const n = Number(score);
+  const n = Math.round(Number(score));
   if (!Number.isFinite(n)) return 'F';
-  if (n >= 95) return 'A+';
   if (n >= 90) return 'A';
-  if (n >= 85) return 'A-';
-  if (n >= 80) return 'B+';
-  if (n >= 75) return 'B';
-  if (n >= 70) return 'B-';
-  if (n >= 65) return 'C+';
-  if (n >= 60) return 'C';
-  if (n >= 55) return 'C-';
-  if (n >= 50) return 'D+';
-  if (n >= 45) return 'D';
-  if (n >= 40) return 'D-';
+  if (n >= 80) return 'B';
+  if (n >= 65) return 'C';
+  if (n >= 50) return 'D';
   return 'F';
 }
 
@@ -143,7 +137,7 @@ export function evaluateGradeGate(actualGrade, failBelowGrade) {
 // --- src/client.mjs ---
 const DEFAULT_API_ORIGIN = 'https://api.shipbastion.com';
 const DEFAULT_WEB_ORIGIN = 'https://shipbastion.com';
-const USER_AGENT = 'shipbastion-action/1.0.0 (+https://github.com/zColdWater/shipbastion-action)';
+const USER_AGENT = 'shipbastion-action/1.0.1 (+https://github.com/zColdWater/shipbastion-action)';
 
 const SEVERITY_ORDER = { critical: 0, high: 1, medium: 2, low: 3, info: 4 };
 
@@ -208,6 +202,69 @@ function normalizeSeverity(sev) {
   return 'low';
 }
 
+function finiteScore(val) {
+  if (val === null || val === undefined || val === '') return null;
+  const n = Number(val);
+  return Number.isFinite(n) ? Math.max(0, Math.min(100, Math.round(n))) : null;
+}
+
+function cleanDomainCandidate(val) {
+  const s = String(val ?? '').trim().toLowerCase();
+  if (!s || s.includes('://') || s.includes('/')) return null;
+  return s.replace(/^www\./, '') || null;
+}
+
+function extractPayloadPillar(payload, scan, keys, category) {
+  const normalizedKeys = keys.map((k) => k.toLowerCase());
+  const sources = [payload?.pillars, scan?.pillars];
+  for (const src of sources) {
+    if (Array.isArray(src)) {
+      const match = src.find(
+        (p) => p && normalizedKeys.includes(String(p.key ?? p.category ?? p.name ?? '').toLowerCase())
+      );
+      if (match) return match;
+    } else if (src && typeof src === 'object') {
+      for (const [entryKey, entryVal] of Object.entries(src)) {
+        if (entryVal && typeof entryVal === 'object' && normalizedKeys.includes(entryKey.toLowerCase())) {
+          return entryVal;
+        }
+      }
+    }
+  }
+
+  const subs = Array.isArray(payload?.subscores)
+    ? payload.subscores
+    : Array.isArray(scan?.subscores)
+      ? scan.subscores
+      : [];
+  if (category) {
+    const sub = subs.find((s) => s && String(s.category ?? '').toLowerCase() === category);
+    if (sub) return sub;
+  }
+  return null;
+}
+
+function resolvePillarScoreGrade(payloadPillar, quickEngine) {
+  const pScore = finiteScore(payloadPillar?.score);
+  if (pScore !== null) {
+    return {
+      score: pScore,
+      grade: normalizeGrade(payloadPillar?.grade) ?? scoreToGrade(pScore),
+    };
+  }
+  if (quickEngine?.ok) {
+    const qScore = finiteScore(quickEngine.score);
+    return {
+      score: qScore,
+      grade: normalizeGrade(quickEngine.grade) ?? (qScore !== null ? scoreToGrade(qScore) : null),
+    };
+  }
+  return {
+    score: null,
+    grade: normalizeGrade(payloadPillar?.grade),
+  };
+}
+
 /**
  * Build a unified audit result object from quick-score + /api/scan (or /api/v10/scan).
  */
@@ -218,27 +275,47 @@ export function combineAuditResults({
   authenticated = false,
   warnings = [],
 }) {
-  const findings = Array.isArray(scan?.findings) ? scan.findings : [];
+  // /api/v10/scan wraps the report under `scan.report`; /api/scan returns fields at top level.
+  const payload = scan && typeof scan.report === 'object' && scan.report ? scan.report : scan;
+
+  const findings = Array.isArray(payload?.findings)
+    ? payload.findings
+    : Array.isArray(scan?.findings)
+      ? scan.findings
+      : [];
+
+  const secPillar = extractPayloadPillar(payload, scan, ['security', 'vibeshield'], 'security');
+  const aiPillar = extractPayloadPillar(
+    payload,
+    scan,
+    ['aiSearch', 'geo', 'ai', 'ai-search', 'citeready'],
+    'geo'
+  );
+  const emailPillar = extractPayloadPillar(payload, scan, ['email', 'inboxshield'], 'email');
+
+  const secRating = resolvePillarScoreGrade(secPillar, quickScore?.engines?.vibeshield);
+  const aiRating = resolvePillarScoreGrade(aiPillar, quickScore?.engines?.citeready);
+  const emailRating = resolvePillarScoreGrade(emailPillar, quickScore?.engines?.inboxshield);
 
   const pillars = {
     security: {
       label: 'Security (VibeShield)',
-      score: quickScore?.engines?.vibeshield?.ok ? quickScore.engines.vibeshield.score : null,
-      grade: quickScore?.engines?.vibeshield?.ok ? normalizeGrade(quickScore.engines.vibeshield.grade) : null,
-      observatory: quickScore?.engines?.vibeshield?.observatory ?? null,
-      secretsLeaked: quickScore?.engines?.vibeshield?.secretsLeaked ?? null,
+      score: secRating.score,
+      grade: secRating.grade,
+      observatory: quickScore?.engines?.vibeshield?.observatory ?? secPillar?.observatory ?? null,
+      secretsLeaked: quickScore?.engines?.vibeshield?.secretsLeaked ?? secPillar?.secretsLeaked ?? null,
       counts: emptySeverityCounts(),
     },
     aiSearch: {
       label: 'AI Search & llms.txt (CiteReady)',
-      score: quickScore?.engines?.citeready?.ok ? quickScore.engines.citeready.score : null,
-      grade: quickScore?.engines?.citeready?.ok ? normalizeGrade(quickScore.engines.citeready.grade) : null,
+      score: aiRating.score,
+      grade: aiRating.grade,
       counts: emptySeverityCounts(),
     },
     email: {
       label: 'Email DNS & DMARC (InboxShield)',
-      score: quickScore?.engines?.inboxshield?.ok ? quickScore.engines.inboxshield.score : null,
-      grade: quickScore?.engines?.inboxshield?.ok ? normalizeGrade(quickScore.engines.inboxshield.grade) : null,
+      score: emailRating.score,
+      grade: emailRating.grade,
       counts: emptySeverityCounts(),
     },
   };
@@ -263,7 +340,7 @@ export function combineAuditResults({
       severity: sev,
       category: bucket,
       title: String(item.titleEn || item.title || '').trim(),
-      note: item.noteEn ? String(item.noteEn).trim() : null,
+      note: item.noteEn || item.note ? String(item.noteEn || item.note).trim() : null,
       location: item.location ? String(item.location).trim() : null,
       evidence: item.evidence ? String(item.evidence).trim() : null,
       fix: item.fix ? String(item.fix).trim() : null,
@@ -284,52 +361,135 @@ export function combineAuditResults({
     pillars.security.counts.total = Number(vs.issues ?? 0);
   }
 
-  const rawScore =
-    scan?.score ??
-    quickScore?.overall?.score ??
-    quickScore?.engines?.vibeshield?.score ??
-    0;
-  const score = Math.max(0, Math.min(100, Math.round(Number(rawScore) || 0)));
+  const payloadScore = finiteScore(payload?.score) ?? finiteScore(scan?.score);
+  const quickOverallScore = finiteScore(quickScore?.overall?.score);
+  const quickVibeScore = quickScore?.engines?.vibeshield?.ok
+    ? finiteScore(quickScore.engines.vibeshield.score)
+    : null;
 
-  const grade =
-    normalizeGrade(scan?.grade) ??
-    normalizeGrade(quickScore?.overall?.grade) ??
-    normalizeGrade(quickScore?.engines?.vibeshield?.grade) ??
-    scoreToGrade(score);
+  const score = payloadScore ?? quickOverallScore ?? quickVibeScore ?? 0;
 
-  const rawCounts = scan?.severityCounts || scan?.counts || null;
+  let grade;
+  if (payloadScore !== null) {
+    grade = normalizeGrade(payload?.grade) ?? normalizeGrade(scan?.grade) ?? scoreToGrade(score);
+  } else if (quickOverallScore !== null) {
+    grade = normalizeGrade(quickScore?.overall?.grade) ?? scoreToGrade(score);
+  } else if (quickVibeScore !== null) {
+    grade = normalizeGrade(quickScore?.engines?.vibeshield?.grade) ?? scoreToGrade(score);
+  } else {
+    grade =
+      normalizeGrade(payload?.grade) ??
+      normalizeGrade(scan?.grade) ??
+      normalizeGrade(quickScore?.overall?.grade) ??
+      normalizeGrade(quickScore?.engines?.vibeshield?.grade) ??
+      scoreToGrade(score);
+  }
+
+  const summedFromPillars = {
+    critical:
+      pillars.security.counts.critical +
+      pillars.aiSearch.counts.critical +
+      pillars.email.counts.critical,
+    high:
+      pillars.security.counts.high +
+      pillars.aiSearch.counts.high +
+      pillars.email.counts.high,
+    medium:
+      pillars.security.counts.medium +
+      pillars.aiSearch.counts.medium +
+      pillars.email.counts.medium,
+    low:
+      pillars.security.counts.low +
+      pillars.aiSearch.counts.low +
+      pillars.email.counts.low,
+  };
+
+  const rawCounts =
+    payload?.severityCounts ||
+    payload?.counts ||
+    scan?.severityCounts ||
+    scan?.counts ||
+    null;
+
   const counts = {
-    critical: Number(rawCounts?.critical ?? pillars.security.counts.critical ?? 0),
-    high: Number(rawCounts?.high ?? pillars.security.counts.high ?? 0),
-    medium: Number(rawCounts?.medium ?? 0),
-    low: Number(rawCounts?.low ?? 0),
+    critical: Number(rawCounts?.critical ?? summedFromPillars.critical ?? 0),
+    high: Number(rawCounts?.high ?? summedFromPillars.high ?? 0),
+    medium: Number(rawCounts?.medium ?? summedFromPillars.medium ?? 0),
+    low: Number(rawCounts?.low ?? summedFromPillars.low ?? 0),
   };
   counts.total = Number(
-    scan?.total ??
+    payload?.total ??
+      scan?.total ??
       rawCounts?.total ??
+      (findings.length > 0 ? findings.length : null) ??
       quickScore?.overall?.totalIssues ??
       counts.critical + counts.high + counts.medium + counts.low
   );
 
-  const hiddenCount = Number(scan?.hidden ?? lockedCount);
-  const proUnlocked = Boolean(
-    authenticated || scan?.proUnlocked || scan?.unlocked === true || (scan?.locked === false && hiddenCount === 0)
-  );
+  const hiddenCount = Number(payload?.hidden ?? scan?.hidden ?? lockedCount);
+
+  const explicitEntitled =
+    typeof payload?.entitled === 'boolean'
+      ? payload.entitled
+      : typeof scan?.entitled === 'boolean'
+        ? scan.entitled
+        : null;
+
+  const explicitProUnlocked =
+    typeof payload?.proUnlocked === 'boolean'
+      ? payload.proUnlocked
+      : typeof scan?.proUnlocked === 'boolean'
+        ? scan.proUnlocked
+        : null;
+
+  const explicitLocked =
+    typeof payload?.locked === 'boolean'
+      ? payload.locked
+      : typeof scan?.locked === 'boolean'
+        ? scan.locked
+        : null;
+
+  const proUnlocked =
+    explicitEntitled !== null
+      ? explicitEntitled
+      : explicitProUnlocked !== null
+        ? explicitProUnlocked
+        : Boolean(
+            authenticated ||
+              payload?.unlocked === true ||
+              scan?.unlocked === true ||
+              (explicitLocked === false && hiddenCount === 0)
+          );
+
+  const resolvedDomain =
+    cleanDomainCandidate(payload?.domain) ||
+    cleanDomainCandidate(payload?.target) ||
+    cleanDomainCandidate(scan?.domain) ||
+    cleanDomainCandidate(scan?.target) ||
+    cleanDomainCandidate(quickScore?.domain) ||
+    target.domain;
 
   return {
-    domain: scan?.domain || quickScore?.domain || target.domain,
+    domain: resolvedDomain,
     url: target.url,
     score,
     grade,
     counts,
     pillars,
     unlockedFindings,
+    unlockedFindingsCount: unlockedFindings.length,
     hiddenCount,
     proUnlocked,
-    scannedAt: scan?.scannedAt || quickScore?.checkedAt || new Date().toISOString(),
+    scannedAt:
+      payload?.scannedAt || scan?.scannedAt || quickScore?.checkedAt || new Date().toISOString(),
     reportUrl: target.reportUrl,
-    trustPageUrl: scan?.trustPageUrl || `https://shipbastion.com/trust/${encodeURIComponent(target.domain)}`,
-    badgeUrl: quickScore?.badge?.suiteSvgUrl || `https://shipbastion.com/api/badge.svg?url=${encodeURIComponent(target.domain)}`,
+    trustPageUrl:
+      payload?.trustPageUrl ||
+      scan?.trustPageUrl ||
+      `https://shipbastion.com/trust/${encodeURIComponent(resolvedDomain)}`,
+    badgeUrl:
+      quickScore?.badge?.suiteSvgUrl ||
+      `https://shipbastion.com/api/badge.svg?url=${encodeURIComponent(resolvedDomain)}`,
     warnings,
   };
 }
@@ -711,7 +871,7 @@ export async function upsertPrComment({
     Accept: 'application/vnd.github+json',
     Authorization: `Bearer ${token}`,
     'X-GitHub-Api-Version': '2022-11-28',
-    'User-Agent': 'shipbastion-action/1.0.0',
+    'User-Agent': 'shipbastion-action/1.0.1',
     'Content-Type': 'application/json',
   };
 

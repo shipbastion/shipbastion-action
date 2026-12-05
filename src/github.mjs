@@ -128,7 +128,7 @@ export async function upsertPrComment({
     Accept: 'application/vnd.github+json',
     Authorization: `Bearer ${token}`,
     'X-GitHub-Api-Version': '2022-11-28',
-    'User-Agent': 'shipbastion-action/1.0.0',
+    'User-Agent': 'shipbastion-action/1.0.1',
     'Content-Type': 'application/json',
   };
 

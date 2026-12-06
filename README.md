@@ -5,7 +5,10 @@
 [![Node 20 Zero Dependencies](https://img.shields.io/badge/Node-20%20Zero%20Deps-10b981.svg)](./action.yml)
 [![Watch 60s Demo](https://img.shields.io/badge/YouTube_Short-60s_Demo-ef4444?logo=youtube&logoColor=white)](https://youtube.com/shorts/E04E_xEnZP0)
 
-Run an automated **Security, Email DNS (`SPF`/`DKIM`/`DMARC`), and AI Search (`/llms.txt`)** launch-readiness audit on every PR, staging preview, or production deploy — in **5 lines of YAML**, with **zero runtime dependencies**.
+> **ShipBastion — Passive pre-launch security, Supabase RLS, DMARC & AI search (`llms.txt`) audit for indie SaaS & AI-built apps.**  
+> Available natively in **8 languages**: `EN · FR · ES · PT · 日本語 · 한국어 · 繁體中文 · 简体中文`
+
+Run an automated **Security, Supabase RLS, Email DNS (`SPF`/`DKIM`/`DMARC`), and AI Search (`/llms.txt`)** launch-readiness audit on every PR, staging preview, or production deploy — in **5 lines of YAML**, with **zero runtime dependencies**.
 
 > 🎬 **Watch the 60-second live demo:** [ShipBastion Pre-Launch Audit in Action (YouTube Short)](https://youtube.com/shorts/E04E_xEnZP0)
 
@@ -114,12 +117,22 @@ jobs:
 
 ---
 
-## Also Available via Web, MCP & CLI
+## Also Available via Web, Free Tools, Checklist & MCP
 
-- **Web Scanner (Free, Zero Signup):** [https://shipbastion.com](https://shipbastion.com)
+- **Full Launch Audit (Free, Zero Signup · 8 Languages: `EN · FR · ES · PT · 日本語 · 한국어 · 繁體中文 · 简体中文`):** [https://shipbastion.com](https://shipbastion.com)
+- **2026 100-App Pre-Launch Security, DMARC & AI Search Benchmark (`N = 100`):** [https://shipbastion.com/benchmarks/100-indie-apps](https://shipbastion.com/benchmarks/100-indie-apps)
+- **Open-Source Pre-Launch Checklist, Cursor Rules & Hardened Templates (MIT):** [shipbastion/vibe-coded-launch-checklist](https://github.com/shipbastion/vibe-coded-launch-checklist) ([Interactive Guide](https://shipbastion.github.io/vibe-coded-launch-checklist/))
 - **Remote MCP Server (Cursor, Claude Code, Windsurf, Codex, Copilot):** `https://api.shipbastion.com/mcp` ([shipbastion/shipbastion-mcp](https://github.com/shipbastion/shipbastion-mcp))
-- **60-Second Video Walkthrough:** [https://youtube.com/shorts/E04E_xEnZP0](https://youtube.com/shorts/E04E_xEnZP0)
-- **2026 Security, Email & GEO Reference Guides:** [https://zcoldwater.github.io/launch-audit-reports/](https://zcoldwater.github.io/launch-audit-reports/)
+- **YouTube Walkthroughs ([@ShipBastion](https://www.youtube.com/@ShipBastion)):** [60s Demo](https://youtube.com/shorts/E04E_xEnZP0) · [Cursor/Lovable API Key & RLS Fixes](https://www.youtube.com/watch?v=_JVPpd24szI) · [3-Min DMARC/SPF/DKIM Fix](https://www.youtube.com/watch?v=6ALu1-PxCC8) · [Write `/llms.txt` & Unblock AI Crawlers](https://www.youtube.com/watch?v=R2EB_D9RQXY)
+
+### 7 Free Zero-Signup Developer Tools
+- [Supabase RLS Checker](https://shipbastion.com/tools/supabase-rls-checker) — Passive `anon` key & exposed PostgREST table audit
+- [SourceMap & JS Leak Checker](https://shipbastion.com/tools/sourcemap-checker) — Detect public `.js.map` files & client bundle secrets
+- [HTTP Security Headers Checker](https://shipbastion.com/tools/headers) — Grade HSTS, CSP AST, XFO, XCTO, Referrer-Policy & TLS 443
+- [AI Crawler & `/llms.txt` Checker](https://shipbastion.com/tools/ai-crawler-check) — Validate `/llms.txt` (catches SPA soft-404s) & AI search bots
+- [SPF 10-Lookup Flattener](https://shipbastion.com/tools/spf-flattener) — Solve RFC 7208 `PermError` limits with clean CIDR records
+- [DMARC RUA XML Report Analyzer](https://shipbastion.com/tools/dmarc-analyzer) — Pass rates, failing IPs & safe `p=reject` upgrade plan
+- [Email Header Analyzer](https://shipbastion.com/tools/header-analyzer) — Trace SMTP hops, SPF/DKIM/DMARC alignment & DNSBLs
 
 ---
 
@@ -140,4 +153,4 @@ npm test
 
 ## License
 
-[MIT](./LICENSE) © 2026 ShipBastion (zColdWater)
+[MIT](./LICENSE) © 2026 [ShipBastion](https://shipbastion.com)

@@ -3,8 +3,11 @@
 [![ShipBastion Security Score](https://shipbastion.com/api/badge.svg?url=shipbastion.com)](https://shipbastion.com/?scan=shipbastion.com)
 [![License: MIT](https://img.shields.io/badge/License-MIT-purple.svg)](./LICENSE)
 [![Node 20 Zero Dependencies](https://img.shields.io/badge/Node-20%20Zero%20Deps-10b981.svg)](./action.yml)
+[![Watch 60s Demo](https://img.shields.io/badge/YouTube_Short-60s_Demo-ef4444?logo=youtube&logoColor=white)](https://youtube.com/shorts/E04E_xEnZP0)
 
 Run an automated **Security, Email DNS (`SPF`/`DKIM`/`DMARC`), and AI Search (`/llms.txt`)** launch-readiness audit on every PR, staging preview, or production deploy — in **5 lines of YAML**, with **zero runtime dependencies**.
+
+> 🎬 **Watch the 60-second live demo:** [ShipBastion Pre-Launch Audit in Action (YouTube Short)](https://youtube.com/shorts/E04E_xEnZP0)
 
 Every workflow run writes an executive **GitHub Job Summary** with your overall grade, pillar breakdown, top findings, and a direct link to the interactive [ShipBastion](https://shipbastion.com) report for copy-paste remediation patches.
 
@@ -114,7 +117,8 @@ jobs:
 ## Also Available via Web, MCP & CLI
 
 - **Web Scanner (Free, Zero Signup):** [https://shipbastion.com](https://shipbastion.com)
-- **Remote MCP Server (Cursor, Claude Code, Codex, Copilot):** `https://api.shipbastion.com/mcp`
+- **Remote MCP Server (Cursor, Claude Code, Windsurf, Codex, Copilot):** `https://api.shipbastion.com/mcp` ([zColdWater/shipbastion-mcp](https://github.com/zColdWater/shipbastion-mcp))
+- **60-Second Video Walkthrough:** [https://youtube.com/shorts/E04E_xEnZP0](https://youtube.com/shorts/E04E_xEnZP0)
 - **2026 Security, Email & GEO Reference Guides:** [https://zcoldwater.github.io/launch-audit-reports/](https://zcoldwater.github.io/launch-audit-reports/)
 
 ---

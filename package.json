@@ -28,7 +28,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/zColdWater/shipbastion-action.git"
+    "url": "https://github.com/shipbastion/shipbastion-action.git"
   },
   "homepage": "https://shipbastion.com"
 }

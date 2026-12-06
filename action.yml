@@ -1,6 +1,6 @@
 name: 'ShipBastion Launch Audit'
 description: 'Automated pre-launch Security, Email DNS (SPF/DKIM/DMARC), and AI Search (/llms.txt) CI gate with Job Summary & PR comments.'
-author: 'ShipBastion (zColdWater)'
+author: 'ShipBastion'
 
 branding:
   icon: 'shield'

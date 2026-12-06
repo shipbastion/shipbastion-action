@@ -17,7 +17,7 @@ Every workflow run writes an executive **GitHub Job Summary** with your overall 
 
 ```yaml
 - name: ShipBastion Launch Audit
-  uses: zColdWater/shipbastion-action@v1
+  uses: shipbastion/shipbastion-action@v1
   with:
     url: https://yourapp.com
     fail-below-grade: C
@@ -42,7 +42,7 @@ jobs:
     steps:
       - name: Audit deployed app with ShipBastion
         id: bastion
-        uses: zColdWater/shipbastion-action@v1
+        uses: shipbastion/shipbastion-action@v1
         with:
           url: https://yourapp.com
           fail-below-grade: B
@@ -117,7 +117,7 @@ jobs:
 ## Also Available via Web, MCP & CLI
 
 - **Web Scanner (Free, Zero Signup):** [https://shipbastion.com](https://shipbastion.com)
-- **Remote MCP Server (Cursor, Claude Code, Windsurf, Codex, Copilot):** `https://api.shipbastion.com/mcp` ([zColdWater/shipbastion-mcp](https://github.com/zColdWater/shipbastion-mcp))
+- **Remote MCP Server (Cursor, Claude Code, Windsurf, Codex, Copilot):** `https://api.shipbastion.com/mcp` ([shipbastion/shipbastion-mcp](https://github.com/shipbastion/shipbastion-mcp))
 - **60-Second Video Walkthrough:** [https://youtube.com/shorts/E04E_xEnZP0](https://youtube.com/shorts/E04E_xEnZP0)
 - **2026 Security, Email & GEO Reference Guides:** [https://zcoldwater.github.io/launch-audit-reports/](https://zcoldwater.github.io/launch-audit-reports/)
 

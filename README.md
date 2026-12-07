@@ -1,6 +1,7 @@
 # ShipBastion Launch Audit — Official GitHub Action
 
-[![ShipBastion Security Score](https://shipbastion.com/api/badge.svg?url=shipbastion.com)](https://shipbastion.com/?scan=shipbastion.com)
+[![ShipBastion Security Score](https://img.shields.io/endpoint?url=https://shipbastion.com/api/badge/shipbastion.com.json)](https://shipbastion.com/trust/shipbastion.com)
+[![GitHub Marketplace](https://img.shields.io/badge/GitHub%20Marketplace-ShipBastion%20Launch%20Audit-4f46e5?logo=github)](https://github.com/marketplace/actions/shipbastion-launch-audit)
 [![License: MIT](https://img.shields.io/badge/License-MIT-purple.svg)](./LICENSE)
 [![Node 20 Zero Dependencies](https://img.shields.io/badge/Node-20%20Zero%20Deps-10b981.svg)](./action.yml)
 [![Watch 60s Demo](https://img.shields.io/badge/YouTube_Short-60s_Demo-ef4444?logo=youtube&logoColor=white)](https://youtube.com/shorts/E04E_xEnZP0)
@@ -117,22 +118,42 @@ jobs:
 
 ---
 
-## Also Available via Web, Free Tools, Checklist & MCP
+## Add a Live ShipBastion Security Badge to Your README
+
+Display your live audited grade anywhere (GitHub README, docs, or status page) using our native SVG badge or Shields.io JSON endpoint:
+
+```markdown
+<!-- Native Trust SVG Badge -->
+[![ShipBastion Score](https://shipbastion.com/badge/trust/yourapp.com.svg)](https://shipbastion.com/trust/yourapp.com)
+
+<!-- Shields.io Dynamic Endpoint -->
+[![ShipBastion Score](https://img.shields.io/endpoint?url=https://shipbastion.com/api/badge/yourapp.com.json)](https://shipbastion.com/trust/yourapp.com)
+```
+
+---
+
+## Also Available via Web, 11 Free Tools, Fix Playbooks, Open Datasets & MCP
 
 - **Full Launch Audit (Free, Zero Signup · 8 Languages: `EN · FR · ES · PT · 日本語 · 한국어 · 繁體中文 · 简体中文`):** [https://shipbastion.com](https://shipbastion.com)
-- **2026 100-App Pre-Launch Security, DMARC & AI Search Benchmark (`N = 100`):** [https://shipbastion.com/benchmarks/100-indie-apps](https://shipbastion.com/benchmarks/100-indie-apps)
-- **Open-Source Pre-Launch Checklist, Cursor Rules & Hardened Templates (MIT):** [shipbastion/vibe-coded-launch-checklist](https://github.com/shipbastion/vibe-coded-launch-checklist) ([Interactive Guide](https://shipbastion.github.io/vibe-coded-launch-checklist/))
+- **2026 100-App Pre-Launch Security, DMARC & AI Search Benchmark (`N = 100`):** [https://shipbastion.com/benchmarks/100-indie-apps](https://shipbastion.com/benchmarks/100-indie-apps) ([CC BY 4.0 Open Dataset](https://github.com/shipbastion/indie-saas-security-dataset))
+- **Open-Source Pre-Launch Checklist, `.cursor/rules` & Hardened Templates (MIT):** [shipbastion/vibe-coded-launch-checklist](https://github.com/shipbastion/vibe-coded-launch-checklist) ([Interactive Guide](https://shipbastion.github.io/vibe-coded-launch-checklist/))
+- **Stack-Specific Fix Playbooks (16 Guides) & Honest Comparisons:** [https://shipbastion.com/fix](https://shipbastion.com/fix) · [https://shipbastion.com/alternatives](https://shipbastion.com/alternatives)
 - **Remote MCP Server (Cursor, Claude Code, Windsurf, Codex, Copilot):** `https://api.shipbastion.com/mcp` ([shipbastion/shipbastion-mcp](https://github.com/shipbastion/shipbastion-mcp))
-- **YouTube Walkthroughs ([@ShipBastion](https://www.youtube.com/@ShipBastion)):** [60s Demo](https://youtube.com/shorts/E04E_xEnZP0) · [Cursor/Lovable API Key & RLS Fixes](https://www.youtube.com/watch?v=_JVPpd24szI) · [3-Min DMARC/SPF/DKIM Fix](https://www.youtube.com/watch?v=6ALu1-PxCC8) · [Write `/llms.txt` & Unblock AI Crawlers](https://www.youtube.com/watch?v=R2EB_D9RQXY)
+- **Plans:** Free (`$0` forever) · **Pro (`$19/mo`, 7-day free trial, 10 daily monitored domains + weekly digest + 6-file Fix Packs)** · **Agency (`$49/mo`, 50 domains + Slack/Discord webhooks + white-label PDFs)**
+- **YouTube Walkthroughs ([@ShipBastion](https://www.youtube.com/@ShipBastion)):** [Lovable/Cursor Supabase RLS 60s Fix](https://www.youtube.com/watch?v=bFzGzOU51E4) · [Gmail Spam DMARC 3-Min Setup](https://www.youtube.com/watch?v=U2x8mD2yksU) · [Why ChatGPT/Perplexity Skip Your Site](https://www.youtube.com/shorts/OSnK58gWTMk) · [60s Demo](https://youtube.com/shorts/E04E_xEnZP0)
 
-### 7 Free Zero-Signup Developer Tools
+### 11 Free Zero-Signup Developer Tools
+- [Vibe App Launch Audit](https://shipbastion.com/tools/vibe-app-audit) — Tailored 5-check audit + `.cursor/rules` for Lovable, Bolt, Cursor & v0
 - [Supabase RLS Checker](https://shipbastion.com/tools/supabase-rls-checker) — Passive `anon` key & exposed PostgREST table audit
+- [Firebase Rules Checker](https://shipbastion.com/tools/firebase-rules-checker) — Detect public Firestore, Realtime DB & Storage exposure
 - [SourceMap & JS Leak Checker](https://shipbastion.com/tools/sourcemap-checker) — Detect public `.js.map` files & client bundle secrets
+- [`/llms.txt` & AI `robots.txt` Generator](https://shipbastion.com/tools/llms-txt-generator) — Live sitemap crawl to generate `/llms.txt` & AI crawler rules
+- [Next.js / Vercel / Caddy / Nginx CSP Builder](https://shipbastion.com/tools/nextjs-csp-builder) — Grade-A Content-Security-Policy & HSTS generator
 - [HTTP Security Headers Checker](https://shipbastion.com/tools/headers) — Grade HSTS, CSP AST, XFO, XCTO, Referrer-Policy & TLS 443
-- [AI Crawler & `/llms.txt` Checker](https://shipbastion.com/tools/ai-crawler-check) — Validate `/llms.txt` (catches SPA soft-404s) & AI search bots
+- [AI Crawler & WAF Checker](https://shipbastion.com/tools/ai-crawler-check) — Verify live WAF status for GPTBot, OAI-SearchBot, ClaudeBot & PerplexityBot
 - [SPF 10-Lookup Flattener](https://shipbastion.com/tools/spf-flattener) — Solve RFC 7208 `PermError` limits with clean CIDR records
 - [DMARC RUA XML Report Analyzer](https://shipbastion.com/tools/dmarc-analyzer) — Pass rates, failing IPs & safe `p=reject` upgrade plan
-- [Email Header Analyzer](https://shipbastion.com/tools/header-analyzer) — Trace SMTP hops, SPF/DKIM/DMARC alignment & DNSBLs
+- [Email Header Analyzer](https://shipbastion.com/tools/header-analyzer) — Trace SMTP hops, SPF/DKIM/DMARC alignment & 20 DNSBLs
 
 ---
 
